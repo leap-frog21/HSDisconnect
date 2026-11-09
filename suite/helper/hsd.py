@@ -366,19 +366,57 @@ def cmd_status(cfg: dict) -> None:
             print(f"连接列表     : 读取失败 {e}")
 
 
+def native_cut(power_log: Path | None) -> bool:
+    endpoint = last_server_endpoint(power_log)
+    if not endpoint:
+        return False
+    processes = subprocess.run(
+        [PGREP, "-x", "Hearthstone"], capture_output=True, text=True, check=False,
+    ).stdout.split()
+    if len(processes) != 1:
+        return False
+    pid = processes[0]
+    sockets = subprocess.run(
+        ["/usr/sbin/lsof", "-nP", "-a", "-p", pid, "-i4TCP", "-sTCP:ESTABLISHED", "-Fn"],
+        capture_output=True, text=True, check=False,
+    ).stdout.splitlines()
+    remote = f"{endpoint[0]}:{endpoint[1]}"
+    matches = [line[1:].split("->", 1)[0] for line in sockets
+               if line.startswith("n") and line.endswith(f"->{remote}")]
+    if len(matches) != 1:
+        return False
+
+    result = subprocess.run(
+        ["/usr/bin/sudo", "-n", "/Library/PrivilegedHelperTools/local.leap.hsdisconnect-reset"],
+        input=json.dumps([pid, matches[0], remote]) + "\n",
+        capture_output=True, text=True, timeout=20, check=False,
+    )
+    if result.returncode:
+        details = result.stderr.strip().splitlines()
+        raise RuntimeError(details[-1] if details else "管理员辅助程序执行失败")
+    return True
+
+
 def cmd_cut(cfg: dict, seconds: float) -> None:
-    if not tun_enabled():
-        print("Clash TUN 未启用，无法断线")
-        return
     path = newest_power_log(cfg.get("log_root") or DEFAULT_LOG_ROOT)
-    n = cut_once(seconds, path)
-    if n:
-        if seconds > 0:
-            print(f"已关闭 {n} 条连接（等待 {seconds:.1f}s）")
-        else:
-            print(f"已关闭 {n} 条连接")
-    else:
-        print("未找到唯一的游戏服连接，已取消（不会碰战网连接）")
+    if not last_server_endpoint(path):
+        print("没有当前对局的游戏服地址，已取消")
+        return
+    try:
+        through_clash = CLASH_SOCK.exists() and tun_enabled()
+    except (OSError, RuntimeError, ValueError):
+        through_clash = False
+    if through_clash and cut_once(seconds, path):
+        print("已关闭 1 条对局连接（Clash）")
+        return
+    try:
+        if native_cut(path):
+            print("已关闭 1 条对局连接（macOS）")
+            return
+    except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+        print(f"macOS 拔线未完成：{exc}")
+        return
+    print("未找到唯一的游戏服连接，已取消（不会碰战网连接）")
 
 
 def cmd_parse(path: str) -> None:

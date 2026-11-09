@@ -35,3 +35,15 @@ HSTracker 的完整上游源码固定在 `8d5ff46962ad485136cbc863ab62752004bdbe
 上游部分二进制依赖采用可变下载地址；已验收摘要保存在 `hstracker-build.json`。3.0 不重新下载这些依赖，而复用已验收的 App。重新源码构建不保证与原包逐字节相同。
 
 源码沿用 MIT 许可证并保留上游声明；HSTracker 内第三方组件继续保留各自随附声明。安装包仅存为自用草稿，不包含游戏日志、聊天、账号数据、个人配置和历史备份。
+
+## 当前源码的 macOS 拔线后端
+
+悬浮按钮优先关闭 Clash TUN 中唯一匹配的对局连接。无法通过 Clash 关闭时，按钮查找炉石进程的唯一对局 IPv4 TCP 连接，再调用本机辅助程序重置。辅助程序通过 `SUDO_UID` 复核调用账户和炉石进程路径，并在发出重置前重新确认连接仍然存在。HSTracker 继续使用现有重连补丁。
+
+已安装套件的本机更新方式：
+
+1. 在仓库根目录以日常游戏账户运行 `/usr/bin/python3 suite/install_native_reset.py`，在 macOS 弹窗完成一次管理员认证。授权限于该辅助程序且不带命令行参数。
+2. 备份已安装应用的 `/Applications/HSDisconnect.app/Contents/Resources/hsd.py`，再用当前仓库的 `suite/helper/hsd.py` 替换。
+3. 运行 `/Applications/HSDisconnect.app/Contents/MacOS/HSDisconnect --diagnose`，下一局用原按钮验收拔线和 HSTracker 重连。
+
+仅系统代理模式已在本机通过实局测试。无代理和各 TUN 栈组合尚未逐项完成实局验收。现有发布草稿仍为旧安装包。
