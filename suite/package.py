@@ -23,7 +23,7 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    package = output / 'Hearthstone-Disconnect-Suite-3.0.1-arm64'
+    package = output / 'Hearthstone-Disconnect-Suite-3.0.2-arm64'
     if package.exists():
         raise RuntimeError('Package directory already exists')
     source = args.hstracker_app.resolve()
@@ -31,14 +31,17 @@ def main():
     assert digest(source / 'Contents/MacOS/HSTracker') == provenance['executable_sha256']
     subprocess.run([sys.executable, str(ROOT / 'build.py'), '--output', str(package / 'payload')], check=True)
     subprocess.run(['/usr/bin/ditto', str(source), str(package / 'payload/HSTracker.app')], check=True)
+    (package / 'helper').mkdir(exist_ok=True)
     for source_name, dest_name in [('install.py', 'install.py'), ('安装3.0.command', '安装3.0.command'),
+                                   ('install_native_reset.py', 'install_native_reset.py'),
+                                   ('helper/native_reset.py', 'helper/native_reset.py'),
                                    ('helper/config.default.json', 'config.default.json'),
                                    ('INSTALL-README.md', 'README.md')]:
         shutil.copyfile(ROOT / source_name, package / dest_name)
     (package / '安装3.0.command').chmod(0o755)
     shutil.copyfile(ROOT.parent / 'LICENSE', package / 'LICENSE')
     shutil.copyfile(ROOT / 'hstracker-build.json', package / 'hstracker-build.json')
-    manifest = {'suite_version': '3.0.1', 'architecture': 'arm64',
+    manifest = {'suite_version': '3.0.2', 'architecture': 'arm64',
                 'python_bundled': False, 'signature': 'ad-hoc; not notarized',
                 'hstracker_build_run': 39111059922, 'files': {}, 'symlinks': {}}
     for path in sorted(package.rglob('*')):

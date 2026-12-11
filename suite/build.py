@@ -18,12 +18,13 @@ def build(output):
     resources = app / 'Contents/Resources'
     resources.mkdir()
     info = {'CFBundleIdentifier': 'com.leap.hsdisconnect', 'CFBundleName': 'HSDisconnect',
-            'CFBundleDisplayName': '炉石拔线助手 3.0', 'CFBundleExecutable': 'HSDisconnect',
-            'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': '3.0.1',
-            'CFBundleVersion': '3.0.1', 'LSUIElement': True, 'LSMinimumSystemVersion': '14.0',
+            'CFBundleDisplayName': '炉石拔线助手', 'CFBundleExecutable': 'HSDisconnect',
+            'CFBundlePackageType': 'APPL', 'CFBundleShortVersionString': '3.0.2',
+            'CFBundleVersion': '3.0.2', 'LSUIElement': True, 'LSMinimumSystemVersion': '14.0',
             'NSHighResolutionCapable': True}
     (app / 'Contents/Info.plist').write_bytes(plistlib.dumps(info))
     for source, target in [(ROOT / 'helper/hsd.py', 'hsd.py'),
+                           (ROOT / 'helper/native_reset.py', 'native_reset.py'),
                            (ROOT / 'session_manager.py', 'session_manager.py')]:
         shutil.copyfile(source, resources / target)
     temp_root = Path(tempfile.gettempdir()) / 'agent-tasks'

@@ -1,6 +1,6 @@
 # 3.0 源码与打包
 
-目标是同一台 Apple 芯片 Mac 的可重装安装包；不是通用安装器。Python 不随包分发，使用现有环境。按钮界面、快捷键、单次零等待断线和连接筛选在 3.0.1 改为当前日志目标的 IP 和端口精确匹配。
+目标是同一台 Apple 芯片 Mac 的可重装安装包；不是通用安装器。Python 不随包分发，使用现有环境。按钮界面、快捷键、单次零等待断线和连接筛选在 3.0.2 改为当前日志目标的 IP 和端口精确匹配。
 
 ## 文件
 
@@ -18,14 +18,14 @@
 先获取已验收的 HSTracker 构建。该构建保存在仓库的未发布草稿中，需要仓库所有者身份：
 
 ```bash
-gh release download hs2-build-39111059922-1 --repo leap-frog21/hstracker-reconnect-build --dir /你的/输出目录
+gh release download hs2-build-39111059922-1 --repo leap-frog21/HSDisconnect --dir /你的/输出目录
 ```
 
 按该草稿的 `SHA256SUMS` 核验后解压。或者使用已安装的同一份 HSTracker。以下命令在仓库根目录运行，选一个尚未使用的输出目录：
 
 ```bash
-~/miniconda3/bin/python3 -m unittest discover -s suite/tests -v
-~/miniconda3/bin/python3 suite/package.py --hstracker-app /Applications/HSTracker.app --output dist/rebuild
+python3 -m unittest discover -s suite/tests -v
+python3 suite/package.py --hstracker-app /Applications/HSTracker.app --output dist/rebuild
 ```
 
 本机需有 Command Line Tools 才能重建按钮；安装和使用不需要编译器。打包器会校验 HSTracker 可执行文件摘要，拒绝混入其他构建。输出包含两个 App、安装器、清单和 SHA256SUMS，编译缓存会自动清理。

@@ -7,8 +7,13 @@ let runtimeURL = supportURL.appendingPathComponent("runtime.json")
 let runtime = (try? Data(contentsOf: runtimeURL))
     .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: String] }
 let scriptPath = Bundle.main.resourceURL!.appendingPathComponent("hsd.py").path
-let pythonPath = runtime?["python"] ?? FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("miniconda3/bin/python3").path
+let fallbackPythons = [
+    "/opt/homebrew/bin/python3",
+    "/usr/local/bin/python3",
+    FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("miniconda3/bin/python3").path,
+    "/usr/bin/python3",
+]
+let pythonPath = runtime?["python"] ?? fallbackPythons.first { FileManager.default.isExecutableFile(atPath: $0) } ?? "/usr/bin/python3"
 let configPath = supportURL.appendingPathComponent("config.json").path
 
 // Read-only installation probe: exercises the real bundled backend with
@@ -30,7 +35,7 @@ if CommandLine.arguments.contains("--diagnose") {
             && String(data: output, encoding: .utf8)?.contains("cut") == true
     } catch { }
     let result: [String: Any] = [
-        "suite_version": "3.0.1", "backend_help_ok": backendOK,
+        "suite_version": "3.0.2", "backend_help_ok": backendOK,
         "bundled_backend": FileManager.default.fileExists(atPath: scriptPath),
         "runtime_configured": runtime?["python"] != nil,
         "user_config_exists": FileManager.default.fileExists(atPath: configPath)
